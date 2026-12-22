@@ -61,7 +61,14 @@ def cell(i, s):
         if 0 < k < 9: d = str(k); draw_string(x + (e - FM[FONT][3]) // 2, y + (e - FM[FONT][2]) // 2 - FM[FONT][1], d, NUM[k - 1], FONT)
         elif k > 10: bomb(x, y, e)
     if s >= 20: rect(x, y, e, b, ACCENT); rect(x, y + e - b, e, b, ACCENT); rect(x, y, b, e, ACCENT); rect(x + e - b, y, b, e, ACCENT)
+def cover():  # every cell covered, in long strokes (much quicker than cell by cell): the light edges, the dark ones on top, then the board's lines
+    s, e = N * CS + 1, CS - 1; b = 1 if e < 12 else 2; rect(BX, BY, s, s, COVER)
+    for k, w, c in ((1, b, HI), (CS - b, b, LO), (0, 1, FRAME)):
+        if c == LO: [rect(BX + i * CS + k, BY, w, s, c) for i in range(N)]; [rect(BX, BY + i * CS + k, s, w, c) for i in range(N)]
+        else: [rect(BX, BY + i * CS + k, s, w, c) for i in range(N)]; [rect(BX + i * CS + k, BY, w, s, c) for i in range(N)]
+    rect(BX, BY + s - 1, s, 1, FRAME); rect(BX + s - 1, BY, 1, s, FRAME); drawn[:] = [9] * (N * N)
 def show_board(v):
+    if drawn[0] < 0 and v.count(9) * 2 > N * N: cover()  # (nothing drawn yet, and most are covered)
     for i in range(N * N):
         if drawn[i] != v[i]: cell(i, v[i]); drawn[i] = v[i]
 def scene():  # background and board lines; the cells and panel go on top
@@ -159,7 +166,8 @@ def play(n, rec, R=None):  # one game of level n (R: carry on one left with HOME
             clear_panel(ROW, ROWS)
         elif k in MOVES:
             r, c = divmod(cur, N); cur = (r + MOVES[k][0]) % N * N + (c + MOVES[k][1]) % N  # off one edge: on at the other
-        elif k in HINT and not first:  # a hint: the cursor jumps to a cell that's safe to open (one the numbers prove, if there is one)
+        elif k in HINT and first: continue  # (nothing is laid yet: any cell is safe)
+        elif k in HINT:  # a hint: the cursor jumps to a cell that's safe to open (one the numbers prove, if there is one)
             if not hints: msg = "No hints left"
             else:
                 j = sure(); hints -= 1

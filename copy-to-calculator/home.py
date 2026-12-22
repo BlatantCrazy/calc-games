@@ -93,7 +93,8 @@ def launch(e, paused=None):  # open game e (its first import only defines it: hu
     except MemoryError: note("Out of memory: leave Home and run it again"); sleep(3)  # games opened stay in memory
     except KeyboardInterrupt:  # AC: keep the round (as HOME does), then back to the Shell; resume() opens this game again
         m = MODS.get(e[1]); S = getattr(m, "SNAP", 0)
-        if S and S[0]: m.KEPT[0], S[0], m.AGAIN[:] = S[0](), 0, [0, 0]
+        if S and S[0]: m.KEPT[0], S[0] = S[0](), 0
+        if S: m.AGAIN[:] = [0, 0]  # (it may have been drawing the screen again)
         AT[:] = AT or [e[1]]; raise
     if hub and hub.AC: hub.AC = 0; AT[:] = AT or [e[1]]; raise KeyboardInterrupt  # (Calc Chat catches AC itself, and says so here)
 def suspend(m): raise Away(m)  # HOME pressed in game m (it has kept its round): out of it, to the home screen

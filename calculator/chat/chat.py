@@ -102,9 +102,16 @@ def calc(s, x=None):  # the value of maths like 2(3+4)^2, 3x4 or sqrt(2)/2 (x: t
         elif out and kind(out[-1]) in ("n", "v", ")") and k in ("n", "v", "f", "("): out.append("*")
         out.append(t)
     env = dict(FN); env["ans"], env["x"] = S["ans"], x
-    try: v = eval("".join(out), env)
+    big = "Math ERROR: %s is too big for me." % s.strip()
+    try:
+        if "**" in out:  # with decimals first: 9^9^9 is too big at once, but in whole numbers it would never end
+            env["ans"] = float(S["ans"]); v = eval("".join([t + "." if t.isdigit() else t[:-1] + ".)" if t[0] == "(" and t[1:-1].isdigit() else t for t in out]), env); env["ans"] = S["ans"]
+            if isinstance(v, float) and abs(v) > 1e300: return big
+        v = eval("".join(out), env)
+        if isinstance(v, float) and (v != v or abs(v) > 1e300): return big
     except ZeroDivisionError: return "Can't divide by zero!"
-    except (ValueError, IndexError, OverflowError): v = "E"
+    except OverflowError: return big
+    except (ValueError, IndexError): v = "E"
     except Exception: return None
     if v == "E" or str(v)[-2:] == "j)": return "Math ERROR: %s is undefined (no real answer)." % s.strip()  # tan 90, sqrt -4, log 0, asin 2
     return v if isinstance(v, (int, float)) else None  # (or a message)
@@ -132,7 +139,7 @@ def factors(n):
         d += 1 if d == 2 else 2
     return out + [n] if n > 1 else out
 def base(n, b): return (base(n // b, b) if n >= b else "") + "0123456789ABCDEF"[n % b]  # n written in base b
-def isnum(t): return t.replace(".", "", 1).lstrip("-").isdigit()
+def isnum(t): return (t[1:] if t[:1] == "-" else t).replace(".", "", 1).isdigit()
 def nums(r): return [float(t) for t in r.replace(",", " ").split() if isnum(t)]  # the numbers in some text
 U = {}  # unit: (what it measures, size in the base unit)
 for g in ("len mm .001,cm .01,m metre metres meter meters 1,km kilometre kilometres kilometer kilometers 1000,in inch inches .0254,ft foot feet .3048,yd yard yards .9144",
@@ -268,7 +275,7 @@ def reply(m):
     R = ("rock", "paper", "scissors")
     for x in [x for x in R if x in w and len(w) < 4][:1]:
         me, you = randint(0, 2), R.index(x); return "I pick %s. %s" % (R[me], "A draw!" if me == you else "You win!" if (you - me) % 3 == 1 else "I win!")
-    if w[0] == "roll" and len(w) > 1 and "d" in w[1] and (w[1].split("d", 1)[0] + "1").isdigit() and w[1].split("d", 1)[1].isdigit():
+    if w[0] == "roll" and len(w) > 1 and "d" in w[1] and (w[1].split("d", 1)[0] + "1").isdigit() and w[1].split("d", 1)[1].isdigit() and int(w[1].split("d", 1)[1]):
         a, b = w[1].split("d", 1); R = [randint(1, int(b)) for i in range(min(int(a or 1), 20))]
         return "You rolled " + " + ".join([str(x) for x in R]) + (" = %d" % sum(R) if len(R) > 1 else "")
     t = topic(w); e = look(t) if t else None

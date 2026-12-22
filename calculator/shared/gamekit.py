@@ -33,8 +33,12 @@ def rect(x, y, w, h, c, px=0):  # fill: strips of whichever TL character needs t
     x, y, e, f = max(0, x), max(0, y), min(384, x + w), min(192, y + h); A, B = (e - x) * (f - y), 0
     for T in () if px or A < 21 else TL:  # T: (char, font, ink left, width, ink top, rows, passes, ink width, cost); d: draws it takes
         u, v = e - max(x, T[2]), f - max(y, T[4]); d = (v + T[5] - 1) // T[5] * (len(T[6]) * (u >= T[3]) + (u % T[3] + T[7] - 1) // T[7])
-        if u >= T[7] and v >= T[5] and (not B or d < B[0]): B = (d, T)
-    if B and B[0] * 8 < A:  # (a draw costs about as much as 8 pixels)
+        if u >= T[7] and v >= T[5]:
+            d *= 8  # (a draw costs about as much as 8 pixels)
+            if T[4] > y: d += (T[4] - y) * (e - x)  # rows above its ink and columns left of it: pixels
+            if T[2] > x: d += (T[2] - x) * (f - y)
+            if not B or d < B[0]: B = (d, T)
+    if B and B[0] < A:
         s, z, a, n, o, t, O, L, k = B[1]
         if a > x: rect(x, y, a - x, f - y, c); x = a  # a string can't start left of the screen
         if o > y: rect(x, y, e - x, o - y, c); y = o  # or above it

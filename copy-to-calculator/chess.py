@@ -42,7 +42,7 @@ MOVES = {23: (0, -1), 71: (0, -1), 25: (0, 1), 73: (0, 1), 14: (-1, 0), 62: (-1,
 SWAP, BACK, OK, HINT, INK = {13: -1, 15: 1}, (64, 22), (95, 24), (91, 31), (((248, 244, 234), (30, 30, 30)), ((60, 60, 66), (0, 0, 0)))  # |< >|, DEL back, EXE OK keys; INK: pieces' fill, edge
 def sq(i): return "abcdefgh"[i % 8] + str(8 - i // 8)
 def note(b, m):  # move text, like Ng1-f3 or e7xd8=Q
-    f, t, k = m; return ("O-O" if t > f else "O-O-O") if k == 8 else NAME[abs(b[f])].strip() + sq(f) + "-x"[int(b[t] != 0 or k == 7)] + sq(t) + ("=" + NAME[k]) * (1 < k < 6)
+    f, t, k = m; return ("O-O" if t > f else "O-O-O") if k == 8 else NAME[abs(b[f])].strip() + sq(f) + "-x"[int(b[t] != 0 or k == 7)] + sq(t) + ("=" + NAME[k] if 1 < k < 6 else "")
 def rbox(x, y, w, h, c, f=None):  # box with rounded corners; f: fill colour inside a 1 pixel outline. The middle, then columns either side
     if f is None: rect(x + 2, y, w - 4, h, c); S = ((1, 1, h - 1, c), (0, 2, h - 2, c))  # (column, from row, to row, colour)
     else: rect(x + 3, y + 1, w - 6, h - 2, f); rect(x + 2, y, w - 4, 1, c); rect(x + 2, y + h - 1, w - 4, 1, c); S = ((0, 2, h - 2, c), (1, 1, 3, c), (1, 3, h - 3, f), (1, h - 3, h - 1, c), (2, 1, 2, c), (2, 2, h - 2, f), (2, h - 2, h - 1, c))
@@ -60,7 +60,7 @@ def show_board(b, last=None, pick=-1, chk=-1, cur=-1, dots=()):
         v = (b[i], 3 if i == chk else 2 if i == pick else 1 if last and i in last[:2] else 0, i == cur, i in dots)
         if drawn[i] != v: cell(i, v); drawn[i] = v
 def scene():  # background and board lines; the cells and panel go on top
-    for x, y, w, h in ((0, 0, PX - 4, BY), (0, BY, BX, BOT - BY), (BX + 8 * CS + 1, BY, PX - 5 - BX - 8 * CS, BOT - BY), (0, BOT, PX - 4, H - BOT)): rect(x, y, w, h, BG)  # around the board: the cells cover it
+    rect(0, 0, PX - 4, H, BG)  # (one big block is quicker than strips round the board)
     rect(BX, BY, 8 * CS + 1, 8 * CS + 1, FRAME)  # board lines: the whole board, as every cell gets drawn over it next (one big block draws fastest)
     for i in range(64): drawn[i] = None
 def clear_panel(y): rect(PX - 4, y, W - PX + 4, H - y, BG)
@@ -71,9 +71,10 @@ def status(s, c, r=3):  # one line of info on row r, in a hollow box the shape o
     if fresh(4 + r, (s, c)): y = ROW + r * 26; rbox(PX, y, PW, 22, mix(DIM, BG, 0.5), BG); ctext(PX + PW // 2, y + (22 - FM["small"][2]) // 2 - FM["small"][1], s, c, "small")
 def item(y, s, on):
     if fresh(4 + (y - ROW) // 26, (s, on)): rbox(PX, y, PW, 22, ACCENT if on else PANEL); ctext(PX + PW // 2, y + 4, s, SEL if on else TEXT, "medium")
+def over(y0): rect(PX - 4, 34, W - PX + 4, (y0 if y0 > 34 else ROW) - 34, BG); pan[2] = 0  # 5 or 6 menu items cover the stats (0: hud clears them away)
 def menu(items, sel):
     y0 = ROW + (4 - len(items)) * 26  # last item ends level with the board
-    if y0 < ROW: keep(rect)(PX - 4, 34, W - PX + 4, (y0 if y0 > 34 else ROW) - 34, BG); pan[2] = 0  # 5 or 6 items cover the stats (pan[3] is its key; 0: hud clears it)
+    if y0 < ROW: over(y0)
     import gameui; return gameui.menu(items, sel)  # then the shared menu (with this game's item)
 def hud(a, b, la, lb, title="CHESS"):
     if fresh(0, th): clear_panel(0); pan[1:] = [None] * 7  # first time or a new theme
@@ -88,7 +89,7 @@ def taken(b, s, y):  # small pictures of the pieces side s has lost
         for xx, yy, e in MINI[p]: set_pixel(x + xx, y + 7 + yy, INK[s < 0][e])
         x += 10 if x < PX + PW - 22 else 0
 GAME = []  # the game being played or left (pause menu, HOME, AC): [mode (0-2 CPU level, 3: 2 players), its moves], so CONTINUE carries on with it
-def play(two, lvl, todo=()):  # returns (result for white: 1 won, 0 draw, -1 lost, None: left), play again?; todo: moves to make first
+def play(two, lvl, todo=()):  # returns play again?; todo: moves to make first
     st, last, cur, quiet, hist, ml, todo, mine = start(), None, 52, 0, [], [], list(todo), 0  # hist: positions before each move, for undo; ml: the moves; mine: last move made here, not loaded
     live(lambda: (3 if two else lvl, []))  # (left with HOME: GAME has the moves; none yet: these)
     def info(t="CHESS"): hud(len(hist) // 2 + 1, ("WHITE", "BLACK")[st[1] < 0], "MOVE", "TURN", t)
@@ -106,8 +107,11 @@ def play(two, lvl, todo=()):  # returns (result for white: 1 won, 0 draw, -1 los
                 status(msg, BAD if chk >= 0 and not end else ACCENT, 2); status("Last: " + last[2] if last else "White moves first", DIM)
             new = False; show_board(b, last, pick, chk, cur if two or s > 0 else -1, [x[1] for x in ms if x[0] == pick]); show_screen()
             if end:
+                c = 2 if "wins" not in end else int(s > 0)
+                if mine and not two: SCORE[c] += 1  # (counted before the menu, as HOME may be pressed in it; carried on already over: counted before)
                 status(end, ACCENT, 0); k = menu(("PLAY AGAIN", "UNDO MOVE", "MAIN MENU"), 0)
-                if k != 1: GAME[:] = []; return ((-s if "wins" in end else 0) if mine else None), k == 0  # (a game carried on already over: counted before)
+                if k != 1: GAME[:] = []; return k == 0
+                if not two: SCORE[c] = max(0, SCORE[c] - 1)  # (taken back)
                 m = "undo"
             elif not two and s < 0: m = cpu(st, lvl)
             else:  # the player picks a piece, then where it goes
@@ -117,10 +121,10 @@ def play(two, lvl, todo=()):  # returns (result for white: 1 won, 0 draw, -1 los
                 elif k in BACK and pick >= 0: pick = -1
                 elif k in BACK:  # pause menu, it stays open after a theme change
                     while k in BACK or k in (2, 3):  # (it stays open after a save too)
-                        if k == 2: set_theme((th + 1) % len(THEMES))
+                        if k == 2: set_theme((th + 1) % len(THEMES)); CT[0] = th
                         if k == 3: save(ml, 3 if two else lvl)
                         show_board(b, last, -1, chk, cur); info("PAUSED"); k = menu(("RESUME", "UNDO MOVE", "THEME: " + TN, "SAVE GAME", "MAIN MENU"), k if k in (2, 3) else 0)
-                    if k == 4: return None, False  # (GAME keeps it for CONTINUE)
+                    if k == 4: return False  # (GAME keeps it for CONTINUE)
                     m, new = "undo" if k == 1 else None, True
                 elif k in SWAP:  # jump to the next piece that can move
                     fr = sorted({x[0]: 0 for x in ms})
@@ -191,10 +195,10 @@ def main(score=SCORE, T=CT):  # score and theme (T) are kept for the next time m
             if k >= 0: GAME[:] = []  # (a new game drops the one left)
             two, lvl, again = k == 3 or two and k < 0, k if 0 <= k < 3 else lvl, k >= 0
             while again:
-                r, again = play(two, lvl, ml); live(); ml = []
-                if r is not None and not two: score[(1, 2, 0)[r + 1]] += 1
+                again = play(two, lvl, ml); live(); ml = []
 def anew():  # before the panel is drawn again after the killswitch: the board as it shows now, and nothing in the panel kept
     v = drawn[:]; scene(); pan[:] = [None] * 8
     for i in range(64): drawn[i] = v[i]; v[i] and cell(i, v[i])
+over = keep(over)
 hud, status, item, taken, controls = keep(hud, 1, re=lambda *a: anew() or hud(*a)), keep(status, 0, lambda a: (a + (3,))[2]), keep(item, 0, lambda a: a[0]), keep(taken, 0, lambda a: a[2]), keep(controls)  # the draws the killswitch logs
 if not (hub and hub.go): main()  # (opened from the home screen, it calls main() itself)

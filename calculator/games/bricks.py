@@ -167,14 +167,16 @@ def game(two, R=None):  # one game (R: carry on one left with HOME); 2 players t
     if R:
         p, lvs, lives, walls, br[:], score[:], L = R[1:]
         if not max(br): lvs[p] += 1; layout(lvs[p])  # (left on the LEVEL CLEAR message)
+        if lives[p] < 1 < 1 + lives[1 - p]: walls[p] = br[:]; p = 1 - p; br[:], L = walls[p], None  # (left as player p lost their last ball)
     live(lambda: (TWO, p, lvs, lives, walls, br[:], score[:], AT[0] and AT[0]()))
-    while True:
+    while max(lives) > 0:
         r = level(lvs[p], lives, p, L); L, AT[0] = None, 0
         if r < 0: return False
         if r: lvs[p] += 1; layout(lvs[p]); continue
         if not max(lives): break
         walls[p] = br[:]; p = 1 - p; br[:] = walls[p]  # swap walls: the other player carries on where they left off
         message(("PLAYER %d'S TURN" % (p + 1), "P1 %d    P2 %d" % (score[0], score[3]), "OK: play"))  # (the screen still shows the last wall)
+    live()  # (over: HOME in the menu below mustn't bring it back with no balls)
     if two:
         d = score[0] - score[3]; hud(score[0], score[3], "P1", "P2")
         status("P1 WINS!" if d > 0 else "P2 WINS!" if d < 0 else "A DRAW!", ACCENT, 0); status("Levels: P1 %d, P2 %d" % (lvs[0] + 1, lvs[1] + 1), TEXT, 1)

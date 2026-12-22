@@ -20,7 +20,7 @@ def colours(n):  # theme n: its name, then its colours as (r, g, b): COMMON's si
     t = (COMMON[n] + " " + _G["THEMES"][n]).split(); return t[0], [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in t[1:]]
 def frame(t, a, b, la, lb):  # around the game's little window (8, 10 to 180, BOT): BG and the window's round corners; then the title and two stats
     G = _G; BG, BOT = G["BG"], G["BOT"]
-    for x, y, w, h in ((0, 0, 384, 10), (0, BOT, 384, 192 - BOT), (0, 10, 8, BOT - 10), (180, 10, 204, BOT - 10)): rect(x, y, w, h, BG)  # (one big block is quicker than strips round the boxes)
+    for x, y, w, h in ((180, 0, 204, 192), (0, 0, 180, 10), (0, BOT, 180, 192 - BOT), (0, 10, 8, BOT - 10)): rect(x, y, w, h, BG)  # (one big block is quicker than strips round the boxes)
     for j, k in ((0, 2), (1, 1), (BOT - 12, 1), (BOT - 11, 2)): rect(8, 10 + j, k, 1, BG); rect(180 - k, 10 + j, k, 1, BG)
     ctext(G["PX"] + G["PW"] // 2, 6, t, G["TEXT"], fit(t, G["PW"])); G["stat"](0, la, a); G["stat"](1, lb, b)
 def rd(): k = _G["getkey"](); k and sleep(_G["HELD"]); return k  # a key read in play; on the calculator a key down reads faster than none, so wait the difference (the game's HELD)

@@ -89,8 +89,8 @@ def labels():  # x1 to x5 under each pad; LB: where they are, to wipe them later
         e = x + 1
         while pad[x] and e < W and pad[e] == pad[x]: e += 1
         if pad[x]:
-            s = "x%d" % pad[x]; w = tw(s, "small"); ctext((x + e) // 2, ground[x] + 4, s, TEXT, "small")
-            LB.append(((x + e) // 2 - w // 2 - 1, ground[x] + 3 + f[1], w + 2, f[2] + 2))
+            s = "x%d" % pad[x]; w = tw(s, "small"); a, y = max(0, (x + e) // 2 - w // 2), ground[x] + 4
+            if 0 <= y < H: draw_string(a, y, s, TEXT, "small"); LB.append((a - 1, y - 1 + f[1], w + 2, f[2] + 2))  # (a pad above the view: no label, a string can't start off the screen)
         x = e
 def body(x, y, k, on):  # the lander's pixels at x, y turned to ROT[Z][k]; on: the engine is firing
     q = (Z, k, fuel[0] < 150); L = SPR.get(q)  # (its colours looked up once, then kept: quicker every frame)

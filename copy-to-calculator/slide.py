@@ -59,10 +59,8 @@ def show_grid(g):
             drawn[i] = g[i]
 def scene():  # background and board frame; tiles (with the frame in their round corners) and boxes go on top
     s = 4 * TS + 5 * GAP
-    rect(0, 0, PX - 4, BY + 2, BG); rect(0, BY + s - 2, PX - 4, H - BY - s + 2, BG)
-    rect(0, BY, BX, s, BG); rect(BX + s, BY, PX - 4 - BX - s, s, BG)
+    rect(0, 0, W, H, BG)  # (one big block is quicker than strips round the board and the panel)
     rbox(BX, BY, s, s, FRAME)
-    back(0, H)
     for i in range(20): drawn[i] = -1
 def back(y0, y1): rect(PX - 4, y0, W - PX + 4, y1 - y0, BG)  # panel background, the stat boxes and 4 rows of boxes too: they all get drawn next, on top, leaving BG in their round corners (one big block is quicker)
 def clear_panel(y): rect(PX, y, PW, BOT - y, BG)  # boxes from y down; around them is background already
@@ -140,6 +138,13 @@ def play(fours, best, R=None):  # R: carry on a game left with HOME
     show_grid(g)
     show_screen()
     while True:
+        if stuck(g):
+            if won: clear_panel(ROW + 26)
+            status("No moves left!", ACCENT, 1); u = ud > 0 and past is not None
+            K[0], K[1] = max(K[0], score), score  # (kept now: HOME may be pressed in this menu)
+            m = menu(("UNDO", "PLAY AGAIN", "MAIN MENU")[1 - u:], 0); m = m + 1 - u if m >= 0 else 2
+            if m == 0: g[:], score, past, ud = past[0], past[1], None, ud - 1; clear_panel(ROW + 26); won and msg(WIN[0], WIN[1], ACCENT); show_grid(g); stat(0, "SCORE", score); info = tag(); status(info, DIM); show_screen(); continue
+            return score, m == 1
         k = press(tuple(DIRS) + BACK + UNDO)
         if k in UNDO:  # back one slide (once in a row)
             if ud and past: g[:], score, past, ud = past[0], past[1], None, ud - 1; show_grid(g); stat(0, "SCORE", score); info = tag(); status(info, DIM); show_screen()
@@ -166,12 +171,6 @@ def play(fours, best, R=None):  # R: carry on a game left with HOME
         if not won and max(g) >= 2048:
             won = True
             msg(WIN[0], WIN[1], ACCENT)
-        if stuck(g):
-            if won: clear_panel(ROW + 26)
-            status("No moves left!", ACCENT, 1); u = ud > 0 and past is not None
-            m = menu(("UNDO", "PLAY AGAIN", "MAIN MENU")[1 - u:], 0) + 1 - u
-            if m == 0: g[:], score, past, ud = past[0], past[1], None, ud - 1; clear_panel(ROW + 26); show_grid(g); stat(0, "SCORE", score); info = tag(); status(info, DIM); show_screen(); continue
-            return score, m == 1
         show_screen()
 DEMO = [2, 4, 8, 16, 256, 128, 64, 32, 512, 1024, 2048, 4096, 0, 0, 2, 0]
 K = [0, 0, 0]; SAVE = (("K", 0, 2), "th")  # what the home screen's save code keeps (homesave.py brings it back after leaving the Python app)

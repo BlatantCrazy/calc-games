@@ -94,6 +94,11 @@ def look(G, S, N, cur, chk):  # how every cell should look
         v.append((d, k, 0 if d else N[i], sh, i == cur))
     return v
 def show(v):
+    if drawn[0] is None:  # nothing drawn yet: every cell in the plain colour at once, a box at a time, then the thin lines
+        for b in range(9):
+            x, y = cx(b % 3 * 3), cy(b // 3 * 3); rect(x, y, 56, 56, CELL)
+            for k in (18, 37): rect(x + k, y, 1, 56, LINE); rect(x, y + k, 56, 1, LINE)
+        drawn[:] = [(0, 0, 0, 0, False)] * 81
     for i in range(81):
         if drawn[i] != v[i]: cell(i, v[i]); drawn[i] = v[i]
 GIV = [0] * 81  # which cells were given
@@ -126,7 +131,7 @@ def play(lv, chk, G0=None):  # one puzzle (G0: carry on with a saved one); retur
         show_screen()
         k = press(tuple(MOVES) + tuple(NUMK) + CLEAR + NOTE + OK + BACK, MOVES); ask = ask + 1 if k in OK else 0
         if k in BACK:
-            r = pause(chk)
+            r = pause(chk, again)
             if r: return -1 if r == 2 else 0
             again(); pv = P
         elif k in MOVES: cur = (cur // 9 + MOVES[k][0]) % 9 * 9 + (cur % 9 + MOVES[k][1]) % 9  # off an edge: on at the other side
@@ -136,7 +141,9 @@ def play(lv, chk, G0=None):  # one puzzle (G0: carry on with a saved one); retur
         elif k in OK:  # a hint: OK twice fills this cell in
             if not hints: msg = "No hints left"
             elif ask < 2: msg = "OK again: a hint (%d left)" % hints
-            else: G[cur], N[cur], hints, ask, msg = S[cur], 0, hints - 1, 0, "Hint: it's a %d" % S[cur]
+            else:
+                G[cur], N[cur], hints, ask, msg = S[cur], 0, hints - 1, 0, "Hint: it's a %d" % S[cur]
+                for j in PEERS[cur]: N[j] &= ~(1 << S[cur] - 1)
         elif notes: d = NUMK[k]; N[cur] ^= 1 << d - 1; G[cur] = 0; msg = "Note %d" % d
         else:
             d = NUMK[k]; G[cur], N[cur] = d, 0; msg = ""
@@ -148,12 +155,12 @@ def play(lv, chk, G0=None):  # one puzzle (G0: carry on with a saved one); retur
                 for j in UNIT[18 + i]: cell(j, (G[j], 1, 0, 2, 0))
                 show_screen(); sleep(0.04)
             return 1
-def pause(chk):  # 0 resume, 1 main menu (the puzzle kept), 2 quit it
+def pause(chk, again):  # 0 resume, 1 main menu (the puzzle kept), 2 quit it
     sel = 0
     while True:
         rect(PX - 4, ROW, W - PX + 4, H - ROW, BG); sel = menu(("RESUME", "CHECK: " + ("ON", "OFF")[1 - chk[0]], "THEME: " + TN, "MAIN MENU"), sel)
         if sel == 1: chk[0] = 1 - chk[0]
-        elif sel == 2: set_theme((th + 1) % len(THEMES)); scene()
+        elif sel == 2: set_theme((th + 1) % len(THEMES)); again()
         else: return 1 if sel == 3 else 0
 CUR, WINS, OPT = None, [0, 0, 0], [1]  # CUR: the puzzle being played (kept after MAIN MENU); WINS: puzzles solved per level; OPT: check (mistakes in red)
 SAVE = ("WINS", "th", "OPT")  # what the home screen's save code keeps

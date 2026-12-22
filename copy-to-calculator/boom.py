@@ -193,6 +193,7 @@ def play(skill, turn, R=None):  # skill: CPU spread; turn: who goes first; retur
         shots, turn, px = shots + turn * (1 + (dealt[0] > 0)), 1 - turn, None
         bar(s, c, 1.5)  # (the turn has passed already: HOME during this message keeps that)
     w = (hp[0] > 0) + 2 * (hp[1] > 0)  # 1: left tank won, 2: right tank won, 0: draw
+    live()  # (over: HOME in the menu below mustn't bring it back and count it again)
     if w: score[2 * two[0] + w - 1] += 1
     wins(); status((("DRAW!", "YOU WIN!", "YOU LOSE"), ("DRAW!", "P1 WINS!", "P2 WINS!"))[two[0]][w], ACCENT, 0)
     status("Health: %s %d, %s %d" % (("you", "P1")[two[0]], max(0, hp[0]), ("CPU", "P2")[two[0]], max(0, hp[1])), TEXT, 1)

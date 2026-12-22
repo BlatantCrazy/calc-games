@@ -107,6 +107,19 @@ Edit the files in `calculator`, not the copies. Try your change with `pc/play.py
 python3 pc/collect.py
 ```
 
+### Finding bugs
+
+The computer version is only a layer under the calculator's own files, so a bug you see there is a bug in the game. `pc/casioplot.py` stands in for the calculator's screen and keys, and `pc/window.py` shows them. If a game asks for something the calculator can't do, the terminal prints `BUG:` with the file and line.
+
+A robot can also play the games for you, very fast and with no window, and report crashes, screens that come back wrong and scores that don't save:
+
+```
+python3 pc/test.py
+python3 pc/test.py snake chess -n 20
+```
+
+It plays two games at a time so your computer stays usable. Add `-j 6` for more.
+
 The calculator needs plain English letters (ASCII) in the files, and shortens file names longer than 8 characters.
 
 ## Licence

@@ -18,6 +18,7 @@ _SF = {41: "->", 43: "nroot(", 44: "logb(", 45: "log(", 46: "ln(", 51: ":", 52: 
 _SH, _AL, _BK = 31, 32, 22  # SHIFT, ALPHA, BACK (key codes matched to a photo of the keys and the manual's code map)
 _CK = (33, 35, 36)  # VARIABLE, CATALOG, TOOLS: open the catalog (12 HOME, 13/15 tabs, 16/26 page up/down, 21 SETTINGS do nothing here)
 _SY = "? ! . , ' \" ( ) [ ] = < > + - * / ^ % : ; # & @ $ ~ | _".split()
+_PL = dict(zip("\xe1\xe9\xed\xf3\xfa\xfc\xf1\xc1\xc9\xcd\xd3\xda\xdc\xd1\xd7\xf7", "aeiouunAEIOUUNx/")); _PL.update({"\xbf": "", "\xa1": "", "\xb1": "+/-", "\xb0": " deg"})  # what the screen can't draw: its plain letter
 _L, _ST, _K, IDLE = [], {"iy": 0, "dr": [], "a": 1, "u": 0, "o": 0, "i": 0, "sh": 0, "p": "", "c": (0, 0)}, [-1, 0], []  # lines; iy, dr: typed line top, drawn; a: alpha lock; u: caps; o: one-key ALPHA; i: cursor; sh: SHIFT; p: last line; c: catalog place
 _MU = [None]  # mathui.py (maths drawn like a textbook), loaded with the first line of maths, with its font measures (0: none, so plain text)
 def _mu():  # mathui.py, loaded the first time with its font measures (0: no mathui.py, or no memory for it, so plain text)
@@ -35,7 +36,7 @@ def _math(t):  # a reply line's maths layout (roots, powers, stacked fractions),
     except Exception: return None
 def _hh(B):  # a chat line's rows above its baseline and below (maths can make it taller), or (its height, 0)
     if not B: return _LH, 0
-    a = _MU[3]; return max(a, B.a + 1), max(_LH - a, B.d + 1)
+    a = _MU[3]; return max(a, B.a + 1, -min([t[2] for t in B.I if t[0] == "s"] + [0])), max(_LH - a, B.d + 1)
 def _box(x, y, w, h, c):
     sp = _cp.set_pixel
     for j in range(y, y + h):
@@ -174,7 +175,7 @@ def _home(s):  # HOME: the home screen, while the chat waits; back here, draw it
     _ST["k"] = s  # (the home screen leaves the chat: the line being typed is kept)
     if hub and hub.go and hub.go("chat"): _all(s); return 1
 def print(*a):  # the chat's lines go up the screen (drawn when it waits for you)
-    for t in " ".join([str(x) for x in a]).split("\n"): _L.append((t, _INK, _math(t)))
+    for t in " ".join([str(x) for x in a]).split("\n"): t = "".join([_PL.get(c, c) for c in t]) if [1 for c in t if c > "~"] else t; _L.append((t, _INK, _math(t)))
     del _L[:-40]
 def _ins(s, ch):  # ch typed at the cursor, which moves past it
     i = _ST["i"]; _ST["i"] = i + len(ch); return s[:i] + ch + s[i:]

@@ -105,7 +105,10 @@ def play(spd, ed, R=None):  # one game (R: carry on a round left with HOME; ed: 
         p = place(occ)
         if p and p[1] != GH // 2: occ[p] = 2
     f = place(occ)
-    if R: S, d, Q, score, gold, gt, occ, f = R
+    if R:
+        S, d, Q, score, gold, gt, occ, f = R
+        if f in occ: f = place(occ)  # (stopped just as it was eaten)
+        if gold in occ: gold = None
     live(lambda: (spd, ed, (S, d, Q, score, gold, gt, occ, f)))  # (HOME is only read between steps)
     again = keep(lambda: redraw(S, d, f, occ, gold), 1); again(); show_screen(); sleep(0.5); L = [getkey()]  # L: the last key read
     while True:
@@ -119,17 +122,17 @@ def play(spd, ed, R=None):  # one game (R: carry on a round left with HOME; ed: 
         o = S[-1]; h = (o[0] + d[0], o[1] + d[1])
         if wrap: h = (h[0] % GW, h[1] % GH)
         grow, t = h == f or h == gold, S[0]
-        if not grow: del occ[t]  # the tail moves on first, so the head may follow it into its cell
-        if not (0 <= h[0] < GW and 0 <= h[1] < GH) or h in occ:  # crashed: the head flashes
+        if not (0 <= h[0] < GW and 0 <= h[1] < GH) or h in occ and (grow or h != t):  # crashed (the tail moves on first, so the head may follow it into its cell): the head flashes
             for i in range(6): head(o[0] * C, STRIP + o[1] * C, d, (FOOD, HEAD)[i & 1]); show_screen(); sleep(0.12)
             return 1
+        if not grow: del occ[S.pop(0)]
+        S.append(h); occ[h] = 1  # (all moved before any drawing: AC can stop it anywhere, and R() carries on from here)
         if not grow:  # wipe the tail and the stub of the edge that joined it on
-            S.pop(0); n = S[0]; e = dirto(n, t); b = under(t); seg(t[0] * C, STRIP + t[1] * C, b)
+            n = S[0]; e = dirto(n, t); b = under(t); seg(t[0] * C, STRIP + t[1] * C, b)
             link(t[0] * C, STRIP + t[1] * C, (-e[0], -e[1]), b); link(n[0] * C, STRIP + n[1] * C, e, under(n))
             steer(rd(), Q, d, L)  # read keys between the drawing too, so big cells don't miss quick taps
         x, y = o[0] * C, STRIP + o[1] * C; seg(x, y, BODY); link(x, y, d, BODY); steer(rd(), Q, d, L)  # old head: body
         x, y = h[0] * C, STRIP + h[1] * C; link(x, y, (-d[0], -d[1]), BODY); head(x, y, d, HEAD); steer(rd(), Q, d, L)
-        S.append(h); occ[h] = 1
         if gold and h != gold:
             gt -= 1
             if not gt: seg(gold[0] * C, STRIP + gold[1] * C, under(gold)); gold = None  # too slow: it's gone

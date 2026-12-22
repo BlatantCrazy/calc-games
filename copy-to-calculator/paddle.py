@@ -78,6 +78,7 @@ def play(cpu, R=None):  # one game (R: carry on one left with HOME), first to WI
     fx, fy, vx, vy, t, spd = NX - 1.5, 60 + random() * 80, 0.0, 0.0, 0, 0
     if R: P, score[:], srv, err, rl, fx, fy, vx, vy, t, spd = R
     live(lambda: (cpu, (P, score[:], srv, err, rl, fx, fy, vx, vy, t, spd)))
+    if max(score) >= WN[0]: return int(score[1] > score[0])  # (AC stopped it on the last point)
     redraw(P)
     while True:
         k = rd(); t += 1
@@ -112,11 +113,10 @@ def play(cpu, R=None):  # one game (R: carry on one left with HOME), first to WI
                 err = (random() * 2 - 1) * LV[cpu][2]; rl += 1; RL[0] = max(RL[0], rl); rl > 3 and bar(rl)
             fx, fy = nx, ny
             if fx < -5 or fx > W:  # out: a point to the other side, who then gets served at
-                w = int(fx < 0); ball(ob, 0); ob = 0; score[w] += 1; rl = 0; bar()
+                w = int(fx < 0); ball(ob, 0); ob = 0; score[w] += 1; rl = 0; bar(); srv, fx, fy, vx, vy, t, spd = 1 - w, NX - 1.5, 60 + random() * 80, 0.0, 0.0, 0, 0
                 for p in (0, 1): paddle(XS[p], -1, int(P[p][0]), PADC[p])  # (the ball may have run over one)
                 show_screen(); sleep(0.5)
                 if score[w] >= WN[0]: return w
-                srv, fx, fy, vx, vy, t, spd = 1 - w, NX - 1.5, 60 + random() * 80, 0.0, 0.0, 0, 0
         n = (int(fx), int(fy))
         if n != ob: ball(ob, n); ob = n
         show_screen(); sleep(TICK * PACE)

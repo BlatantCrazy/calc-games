@@ -83,7 +83,7 @@ def more(m, calc=None, num=None):  # a reply; or m rewritten (starting with a sp
     if "cube root" in m and len(n) == 1: v = abs(n[0]) ** (1 / 3); v = round(v) if abs(round(v) ** 3 - abs(n[0])) < 1e-9 else v; return "= %s" % g(-v if n[0] < 0 else v)
     if "area" in w or "volume" in w or "circumference" in w or "perimeter" in w: r = shape(m, n); return r
     if w and w[0] in ("factorise", "factorize", "factor") and len(w) == 2: r = dos(w[1]); return r
-    if len(w) == 1 and "^" in s and "=" not in s and [c for c in s if c.isalpha()] and not [i for i in range(len(s) - 1) if s[i].isalpha() and s[i + 1].isalpha()] and not [c for c in s if c not in "0123456789.+-*/^()abcdefghijklmnopqrstuvwxyz"]:
+    if len(w) == 1 and "^" in s and "=" not in s and [c for c in s if c.isalpha()] and not [i for i in range(len(s) - 1) if s[i].isalpha() and s[i + 1].isalpha() or s[i] == "x" and i and s[i - 1].isdigit() and s[i + 1].isdigit()] and not [c for c in s if c not in "0123456789.+-*/^()abcdefghijklmnopqrstuvwxyz"]:
         return "%s is an expression. Try: expand %s, factorise %s, or solve %s=0" % (s, s, s, s)
     t, o = m.split(" "), []  # 1e5 -> 1x10^5; 3 1/2 -> (3+1/2)
     for i in range(len(t)):

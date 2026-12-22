@@ -61,11 +61,13 @@ def cell(i, s):
     for u, w, f in ((0, e, lo), (0, e - 2, hi), (2, e - 4, c)):
         rect(x + u, y + u, w, w, f)  # a block: light top and left edges, dark bottom and right (each square drawn over the last: big squares draw fast)
 def show_board(v):
+    if drawn[0] < 0 and v.count(0) * 2 > N * N:  # nothing drawn yet, and most are empty: all of them at once, then the lines
+        s = N * CS + 1; rect(BX, BY, s, s, EMPTY); drawn[:] = [0] * (N * N)
+        for i in range(N + 1): rect(BX, BY + i * CS, s, 1, FRAME); rect(BX + i * CS, BY, 1, s, FRAME)
     for i in range(N * N):
         if drawn[i] != v[i]: cell(i, v[i]); drawn[i] = v[i]
-def scene():  # background and board lines; each pixel drawn once, the cells and panel go on top
-    s = N * CS + 1; rect(0, 0, PX - 4, BY, BG); rect(0, BY + s, PX - 4, H - BY - s, BG)
-    rect(0, BY, BX, s, BG); rect(BX + s, BY, PX - 4 - BX - s, s, BG)
+def scene():  # background and board lines; the cells and panel go on top
+    s = N * CS + 1; rect(0, 0, PX - 4, H, BG)  # (one big block is quicker than strips round the board)
     rect(BX, BY, s, s, FRAME)  # board lines: the whole board, as every cell gets drawn over it next
     for i in range(N * N): drawn[i] = -1
 SHOWN = {}  # what each slot (0-2), stat (3-4) and status row (5-8) shows; forgotten when the panel is cleared
@@ -205,6 +207,7 @@ def play(best, R=None):  # R: carry on a game left with HOME
             if not any(fit):
                 show_board(g); clear_panel(ROW, ROWS)
                 live(); status("NEW BEST!" if score >= best and score > K[0] else "No room left!", ACCENT, 0); status("%d line%s cleared" % (lines, "" if lines == 1 else "s"), TEXT, 1)
+                K[:] = [best, score]  # (kept now: HOME may be pressed in this menu)
                 return score, menu(("PLAY AGAIN", "MAIN MENU"), 0) == 0
 DEMO = [int(x) for x in "110000022100033022004033000044450000000555066700000066770110000722220030000000333"]
 def controls(): clear_panel(34, [(PX, 34, PW, BOT - 34)]); keycaps()  # the panel cleared, then the shared controls screen
