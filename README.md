@@ -109,6 +109,12 @@ python3 pc/collect.py
 
 The calculator needs plain English letters (ASCII) in the files, and shortens file names longer than 8 characters.
 
+## Licence
+
+[MIT](LICENSE): you can use, change and share this, as long as you keep the licence notice with it.
+
+The letters in the computer window (`pc/pcfont.py`) are drawn from the [DejaVu Sans](https://dejavu-fonts.github.io/License.html) font, which has its own free licence.
+
 ---
 
 This is a fan project. It isn't made or approved by Casio.
