@@ -1,0 +1,6 @@
+# your own scores and settings
+homesave.py
+homesave.py.new
+# made by Python
+__pycache__/
+*.pyc
